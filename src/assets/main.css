@@ -1,0 +1,17 @@
+@import './base.css';
+
+/* 清空默认样式，确保全屏布局 */
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
