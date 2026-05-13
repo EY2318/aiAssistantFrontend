@@ -8,7 +8,6 @@ export const useChatStore = defineStore('chat', () => {
   const currentModel = ref('')
   const enableSearch = ref(true)
   const availableModels = ref([])
-  const messageBuffer = ref('') // 临时缓冲区，用于存储接收到的消息内容
 
   function setCurrentSessionId(sessionId) {
     currentSessionId.value = sessionId
@@ -26,30 +25,14 @@ export const useChatStore = defineStore('chat', () => {
     messages.value.push(message)
   }
 
-  function updateLastMessage(content) {
+  function appendToLastMessage(content) {
     if (messages.value.length > 0) {
       messages.value[messages.value.length - 1].content += content
     }
   }
 
-  function appendToBuffer(content) {
-    messageBuffer.value += content
-  }
-
-  function flushBuffer() {
-    if (messages.value.length > 0 && messageBuffer.value) {
-      messages.value[messages.value.length - 1].content = messageBuffer.value
-      messageBuffer.value = ''
-    }
-  }
-
-  function clearBuffer() {
-    messageBuffer.value = ''
-  }
-
   function clearMessages() {
     messages.value = []
-    clearBuffer()
   }
 
   function setCurrentModel(model) {
@@ -78,15 +61,11 @@ export const useChatStore = defineStore('chat', () => {
     currentModel,
     enableSearch,
     availableModels,
-    messageBuffer,
     setCurrentSessionId,
     setSessions,
     setMessages,
     addMessage,
-    updateLastMessage,
-    appendToBuffer,
-    flushBuffer,
-    clearBuffer,
+    appendToLastMessage,
     clearMessages,
     setCurrentModel,
     setEnableSearch,

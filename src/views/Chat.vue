@@ -186,6 +186,10 @@
                     <el-icon class="is-loading"><Loading /></el-icon>
                     <span>AI 正在思考...</span>
                   </template>
+                  <template v-else-if="message.type === 'AI' && message.content">
+                    <span class="ai-content">{{ message.content }}</span>
+                    <el-icon v-if="index === chatStore.messages.length - 1 && isStreaming" class="is-loading cursor-blink"><Loading /></el-icon>
+                  </template>
                   <template v-else>
                     {{ message.content }}
                   </template>
@@ -634,25 +638,21 @@ const handleSendMessage = async () => {
     // 设置事件处理器
     eventSource.onmessage = (event) => {
       if (event.data) {
-        // 将接收到的消息存储到缓冲区中
-        chatStore.appendToBuffer(event.data);
+        chatStore.appendToLastMessage(event.data)
+        scrollToBottom()
       }
-    };
+    }
 
-    // 添加 done 事件监听器
-    eventSource.addEventListener("done", (event) => {
-      isStreaming.value = false;
-      // 将缓冲区中的完整消息一次性展示
-      chatStore.flushBuffer();
-      scrollToBottom();
-      loadSessions(); // 刷新会话列表
-    });
+    eventSource.ondone = () => {
+      isStreaming.value = false
+      scrollToBottom()
+      loadSessions()
+    }
 
-    // 添加 error 事件监听器
-    eventSource.addEventListener("error", (event) => {
-      isStreaming.value = false;
-      ElMessage.error("发送消息失败");
-    });
+    eventSource.onerror = () => {
+      isStreaming.value = false
+      ElMessage.error("发送消息失败")
+    }
 
     // 发送请求
     eventSource.send();
@@ -1002,5 +1002,11 @@ const handleUserManagement = async () => {
 .knowledge-mode {
   flex: 1;
   overflow: hidden;
+}
+
+.cursor-blink {
+  margin-left: 2px;
+  font-size: 14px;
+  vertical-align: middle;
 }
 </style>

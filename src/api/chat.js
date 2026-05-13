@@ -45,33 +45,27 @@ export function cancelStream(streamId) {
 
 export function streamChat(sessionId, data) {
   const url = sessionId ? `/chat/stream/${sessionId}` : '/chat/stream'
-  
-  // 构建 URL 参数
+
   const params = new URLSearchParams()
   if (data.model) params.append('model', data.model)
   if (data.enableSearch !== undefined) params.append('enableSearch', data.enableSearch)
-  
+
   const fullUrl = params.toString() ? `/api${url}?${params.toString()}` : `/api${url}`
-  
-  // 创建事件监听器存储
+
   const eventListeners = {}
-  
-  // 返回一个对象，包含 send 方法和 close 方法
+  let streamEnded = false
+
   const streamObj = {
     onmessage: null,
     onerror: null,
-    
-    // 实现 addEventListener 方法
+    ondone: null,
+
     addEventListener(eventType, handler) {
       eventListeners[eventType] = handler
     },
-    
-    // 实现 close 方法
-    close() {
-      // 不需要做任何操作
-    },
-    
-    // 发送请求
+
+    close() {},
+
     async send() {
       try {
         const response = await fetch(fullUrl, {
@@ -80,78 +74,106 @@ export function streamChat(sessionId, data) {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
           },
-          credentials: 'include', // 启用 credentials 以支持 Cookie 认证
+          credentials: 'include',
           body: JSON.stringify({ message: data.message })
         })
-        
+
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`)
         }
-        
+
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
-        let currentEvent = null
-        
+        let currentEvent = { type: 'message', data: [] }
+
         while (true) {
           const { done, value } = await reader.read()
-          
+
           if (done) {
+            if (buffer.trim()) {
+              parseLineIntoEvent(buffer.trim(), currentEvent)
+            }
+            if (currentEvent.data.length > 0) {
+              dispatchEvent(currentEvent, streamObj, eventListeners)
+            }
+            notifyStreamEnd(streamObj, eventListeners)
             break
           }
-          
-          // 解码数据
+
           buffer += decoder.decode(value, { stream: true })
-          
-          // 处理 SSE 格式的事件
-          const lines = buffer.split('\n')
-          buffer = lines.pop() || '' // 保留最后一个不完整的行
-          
+
+          const lines = buffer.split(/\r?\n/)
+          buffer = lines.pop() || ''
+
           for (const line of lines) {
-            if (line.trim() === '') {
-              // 空行表示事件结束，重置 currentEvent
-              currentEvent = null
+            const trimmed = line.trim()
+
+            if (trimmed === '') {
+              if (currentEvent.data.length > 0) {
+                dispatchEvent(currentEvent, streamObj, eventListeners)
+                currentEvent = { type: 'message', data: [] }
+              }
               continue
             }
-            
-            if (line.startsWith('event: ')) {
-              currentEvent = line.substring(7).trim()
-            } else if (line.startsWith('data: ')) {
-              const eventData = line.substring(6)
-              const eventType = currentEvent || 'message'
-              
-              if (eventType === 'message') {
-                // 直接通过 onmessage 回调传递数据
-                if (streamObj.onmessage) {
-                  streamObj.onmessage({ data: eventData })
-                }
-              } else if (eventType === 'done' && eventListeners['done']) {
-                try {
-                  const parsedData = JSON.parse(eventData)
-                  eventListeners['done']({ data: parsedData })
-                } catch (e) {
-                  eventListeners['done']({ data: eventData })
-                }
-              } else if (eventType === 'error') {
-                if (eventListeners['error']) {
-                  eventListeners['error']({ data: eventData })
-                }
-                if (streamObj.onerror) {
-                  streamObj.onerror({ data: eventData })
-                }
-              }
-              
-              // 不要在这里重置 currentEvent，等待空行
-            }
+
+            parseLineIntoEvent(trimmed, currentEvent)
           }
         }
       } catch (error) {
-        if (streamObj.onerror) {
-          streamObj.onerror({ data: error.message })
-        }
+        safeCall(streamObj.onerror, { data: error.message })
+        safeCall(eventListeners['error'], { data: error.message })
       }
     }
   }
-  
+
+  function notifyStreamEnd(streamObj, eventListeners) {
+    if (streamEnded) return
+    streamEnded = true
+    safeCall(streamObj.ondone)
+    safeCall(eventListeners['done'], { data: null })
+  }
+
   return streamObj
+}
+
+function parseLineIntoEvent(line, currentEvent) {
+  const colonIndex = line.indexOf(':')
+  if (colonIndex === -1) return
+
+  const field = line.substring(0, colonIndex)
+  let value = line.substring(colonIndex + 1)
+  if (value.startsWith(' ')) {
+    value = value.substring(1)
+  }
+
+  if (field === 'event') {
+    currentEvent.type = value.trim()
+  } else if (field === 'data') {
+    currentEvent.data.push(value)
+  }
+}
+
+function dispatchEvent(event, streamObj, eventListeners) {
+  const data = event.data.join('\n')
+
+  if (event.type === 'message') {
+    safeCall(streamObj.onmessage, { data })
+  } else if (event.type === 'done') {
+    safeCall(streamObj.ondone)
+    safeCall(eventListeners['done'], { data })
+  } else if (event.type === 'error') {
+    safeCall(streamObj.onerror, { data })
+    safeCall(eventListeners['error'], { data })
+  }
+}
+
+function safeCall(fn, arg) {
+  if (typeof fn === 'function') {
+    try {
+      fn(arg)
+    } catch (e) {
+      console.error('Stream callback error:', e)
+    }
+  }
 }
