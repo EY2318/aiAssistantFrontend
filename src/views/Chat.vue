@@ -26,7 +26,12 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleLogin" :loading="loginLoading" style="width: 100%">
+          <el-button
+            type="primary"
+            @click="handleLogin"
+            :loading="loginLoading"
+            style="width: 100%"
+          >
             登录
           </el-button>
           <div style="text-align: center; margin-top: 10px">
@@ -43,7 +48,11 @@
       width="400px"
       :close-on-click-modal="false"
     >
-      <el-form :model="registerForm" :rules="registerRules" ref="registerFormRef">
+      <el-form
+        :model="registerForm"
+        :rules="registerRules"
+        ref="registerFormRef"
+      >
         <el-form-item prop="username">
           <el-input
             v-model="registerForm.username"
@@ -78,7 +87,12 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleRegister" :loading="registerLoading" style="width: 100%">
+          <el-button
+            type="primary"
+            @click="handleRegister"
+            :loading="registerLoading"
+            style="width: 100%"
+          >
             注册
           </el-button>
           <div style="text-align: center; margin-top: 10px">
@@ -88,8 +102,8 @@
       </el-form>
     </el-dialog>
     <!-- 侧边栏 -->
-    <div 
-      class="sidebar" 
+    <div
+      class="sidebar"
       :class="{ collapsed: appStore.sidebarCollapsed }"
       @mouseenter="appStore.setSidebarCollapsed(false)"
       @mouseleave="appStore.setSidebarCollapsed(true)"
@@ -102,16 +116,19 @@
 
       <!-- 会话列表 -->
       <div class="sessions-container">
-        <div 
-          v-for="session in chatStore.sessions" 
+        <div
+          v-for="session in chatStore.sessions"
           :key="session.sessionId"
           class="session-item"
           :class="{ active: chatStore.currentSessionId === session.sessionId }"
           @click="selectSession(session.sessionId)"
         >
           <el-icon class="session-icon"><ChatDotRound /></el-icon>
-          <span class="session-text">{{ session.title || '未命名会话' }}</span>
-          <el-dropdown trigger="click" @command="(cmd) => handleSessionCommand(cmd, session.sessionId)">
+          <span class="session-text">{{ session.title || "未命名会话" }}</span>
+          <el-dropdown
+            trigger="click"
+            @command="(cmd) => handleSessionCommand(cmd, session.sessionId)"
+          >
             <el-icon class="session-more"><MoreFilled /></el-icon>
             <template #dropdown>
               <el-dropdown-menu>
@@ -147,16 +164,25 @@
             <p>开始新的对话吧！</p>
           </div>
           <div v-else class="messages-list">
-            <div 
-              v-for="(message, index) in chatStore.messages" 
+            <div
+              v-for="(message, index) in chatStore.messages"
               :key="index"
               class="message-item"
               :class="message.type.toLowerCase()"
             >
               <div class="message-content">
-                <div class="message-role">{{ message.type === 'USER' ? '用户' : 'AI' }}</div>
+                <div class="message-role">
+                  {{ message.type === "USER" ? "用户" : "AI" }}
+                </div>
                 <div class="message-text">
-                  <template v-if="message.type === 'AI' && index === chatStore.messages.length - 1 && isStreaming && !message.content">
+                  <template
+                    v-if="
+                      message.type === 'AI' &&
+                      index === chatStore.messages.length - 1 &&
+                      isStreaming &&
+                      !message.content
+                    "
+                  >
                     <el-icon class="is-loading"><Loading /></el-icon>
                     <span>AI 正在思考...</span>
                   </template>
@@ -183,8 +209,11 @@
                 class="message-input"
               />
               <div class="input-actions">
-                <el-button 
-                  :class="['search-btn', { 'is-success': chatStore.enableSearch }]"
+                <el-button
+                  :class="[
+                    'search-btn',
+                    { 'is-success': chatStore.enableSearch },
+                  ]"
                   @click="chatStore.setEnableSearch(!chatStore.enableSearch)"
                 >
                   <el-icon><Search /></el-icon>
@@ -192,13 +221,13 @@
                 </el-button>
                 <el-dropdown trigger="click">
                   <el-button class="model-btn">
-                    {{ chatStore.currentModel || '选择模型' }}
+                    {{ chatStore.currentModel || "选择模型" }}
                     <el-icon class="el-icon--right"><ArrowDown /></el-icon>
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item 
-                        v-for="model in chatStore.availableModels" 
+                      <el-dropdown-item
+                        v-for="model in chatStore.availableModels"
                         :key="model.name"
                         @click="selectModel(model.name)"
                       >
@@ -207,9 +236,9 @@
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
-                <el-button 
-                  type="primary" 
-                  @click="handleSendMessage" 
+                <el-button
+                  type="primary"
+                  @click="handleSendMessage"
                   :loading="isStreaming"
                   class="send-btn"
                   :disabled="!userInput.trim()"
@@ -234,411 +263,427 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAppStore } from '@/stores/app'
-import { useChatStore } from '@/stores/chat'
-import { useUserStore } from '@/stores/user'
-import { getModels, generateSessionId, getSessions, getSessionHistory, deleteSessionMemory, streamChat } from '@/api/chat'
-import { logout, login, register } from '@/api/auth'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { 
-  Reading, 
-  ChatDotRound, 
-  Plus, 
-  User, 
-  MoreFilled, 
-  ChatLineRound, 
-  Promotion, 
+import { ref, reactive, onMounted, nextTick } from "vue";
+import { useRouter } from "vue-router";
+import { useAppStore } from "@/stores/app";
+import { useChatStore } from "@/stores/chat";
+import { useUserStore } from "@/stores/user";
+import {
+  getModels,
+  generateSessionId,
+  getSessions,
+  getSessionHistory,
+  deleteSessionMemory,
+  streamChat,
+} from "@/api/chat";
+import { logout, login, register } from "@/api/auth";
+import { ElMessage, ElMessageBox } from "element-plus";
+import {
+  Reading,
+  ChatDotRound,
+  Plus,
+  User,
+  MoreFilled,
+  ChatLineRound,
+  Promotion,
   ArrowDown,
-  Search
-} from '@element-plus/icons-vue'
-import KnowledgeView from '@/components/KnowledgeView.vue'
+  Search,
+} from "@element-plus/icons-vue";
+import KnowledgeView from "@/components/KnowledgeView.vue";
 
-const router = useRouter()
-const appStore = useAppStore()
-const chatStore = useChatStore()
-const userStore = useUserStore()
+const router = useRouter();
+const appStore = useAppStore();
+const chatStore = useChatStore();
+const userStore = useUserStore();
 
-const chatAreaRef = ref(null)
-const userInput = ref('')
-const isStreaming = ref(false)
-let eventSource = null
+const chatAreaRef = ref(null);
+const userInput = ref("");
+const isStreaming = ref(false);
+let eventSource = null;
+
+const extractUserMessage = (content) => {
+  if (!content) return content;
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed.message) return parsed.message;
+  } catch (e) {
+    const separatorIndex = content.indexOf("\n\n");
+    if (separatorIndex !== -1) {
+      try {
+        const parsed = JSON.parse(content.substring(0, separatorIndex));
+        if (parsed.message) return parsed.message;
+      } catch (e2) {
+        // ignore
+      }
+    }
+  }
+  return content;
+};
 
 // 登录弹窗相关
-const showLoginDialog = ref(false)
-const showRegisterDialog = ref(false)
-const loginFormRef = ref(null)
-const registerFormRef = ref(null)
-const loginLoading = ref(false)
-const registerLoading = ref(false)
+const showLoginDialog = ref(false);
+const showRegisterDialog = ref(false);
+const loginFormRef = ref(null);
+const registerFormRef = ref(null);
+const loginLoading = ref(false);
+const registerLoading = ref(false);
 
 const loginForm = reactive({
-  username: '',
-  password: ''
-})
+  username: "",
+  password: "",
+});
 
 const registerForm = reactive({
-  username: '',
-  password: '',
-  confirmPassword: '',
-  email: ''
-})
+  username: "",
+  password: "",
+  confirmPassword: "",
+  email: "",
+});
 
 const loginRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' }
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' }
-  ]
-}
+  username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
+  password: [{ required: true, message: "请输入密码", trigger: "blur" }],
+};
 
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== registerForm.password) {
-    callback(new Error('两次输入的密码不一致'))
+    callback(new Error("两次输入的密码不一致"));
   } else {
-    callback()
+    callback();
   }
-}
+};
 
 const registerRules = {
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' }
+    { required: true, message: "请输入用户名", trigger: "blur" },
+    {
+      min: 3,
+      max: 50,
+      message: "用户名长度在 3 到 50 个字符",
+      trigger: "blur",
+    },
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 100, message: '密码长度在 6 到 100 个字符', trigger: 'blur' }
+    { required: true, message: "请输入密码", trigger: "blur" },
+    {
+      min: 6,
+      max: 100,
+      message: "密码长度在 6 到 100 个字符",
+      trigger: "blur",
+    },
   ],
   confirmPassword: [
-    { required: true, message: '请确认密码', trigger: 'blur' },
-    { validator: validateConfirmPassword, trigger: 'blur' }
+    { required: true, message: "请确认密码", trigger: "blur" },
+    { validator: validateConfirmPassword, trigger: "blur" },
   ],
   email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
-  ]
-}
+    { required: true, message: "请输入邮箱", trigger: "blur" },
+    { type: "email", message: "请输入正确的邮箱格式", trigger: "blur" },
+  ],
+};
 
 onMounted(async () => {
   // 先检查登录状态
   if (!userStore.isLoggedIn) {
-    showLoginDialog.value = true
+    showLoginDialog.value = true;
   } else {
     // 已登录，直接加载数据
-    await loadModels()
-    await loadSessions()
+    await loadModels();
+    await loadSessions();
   }
-})
+});
 
 // 登录方法
 const handleLogin = async () => {
-  if (!loginFormRef.value) return
-  
+  if (!loginFormRef.value) return;
+
   await loginFormRef.value.validate(async (valid) => {
     if (valid) {
-      loginLoading.value = true
+      loginLoading.value = true;
       try {
-        const res = await login(loginForm)
-        userStore.setToken(res.accessToken, res.refreshToken)
-        ElMessage.success('登录成功')
-        showLoginDialog.value = false
+        const res = await login(loginForm);
+        userStore.setToken(res.accessToken, res.refreshToken);
+        ElMessage.success("登录成功");
+        showLoginDialog.value = false;
         // 登录成功后加载数据
-        await loadModels()
-        await loadSessions()
+        await loadModels();
+        await loadSessions();
         // 自动生成一个新的会话 ID
-        await createNewSession()
+        await createNewSession();
       } catch (error) {
         // 错误已在 request.js 中处理
       } finally {
-        loginLoading.value = false
+        loginLoading.value = false;
       }
     }
-  })
-}
+  });
+};
 
 // 注册方法
 const handleRegister = async () => {
-  if (!registerFormRef.value) return
-  
+  if (!registerFormRef.value) return;
+
   await registerFormRef.value.validate(async (valid) => {
     if (valid) {
-      registerLoading.value = true
+      registerLoading.value = true;
       try {
         const res = await register({
           username: registerForm.username,
           password: registerForm.password,
-          email: registerForm.email
-        })
-        userStore.setToken(res.accessToken, res.refreshToken)
-        ElMessage.success('注册成功')
-        showRegisterDialog.value = false
+          email: registerForm.email,
+        });
+        userStore.setToken(res.accessToken, res.refreshToken);
+        ElMessage.success("注册成功");
+        showRegisterDialog.value = false;
         // 注册成功后加载数据
-        await loadModels()
-        await loadSessions()
+        await loadModels();
+        await loadSessions();
       } catch (error) {
         // 错误已在 request.js 中处理
       } finally {
-        registerLoading.value = false
+        registerLoading.value = false;
       }
     }
-  })
-}
+  });
+};
 
 // 切换到注册
 const switchToRegister = () => {
-  showLoginDialog.value = false
-  showRegisterDialog.value = true
+  showLoginDialog.value = false;
+  showRegisterDialog.value = true;
   // 清空表单
-  loginForm.username = ''
-  loginForm.password = ''
-}
+  loginForm.username = "";
+  loginForm.password = "";
+};
 
 // 切换到登录
 const switchToLogin = () => {
-  showRegisterDialog.value = false
-  showLoginDialog.value = true
+  showRegisterDialog.value = false;
+  showLoginDialog.value = true;
   // 清空表单
-  registerForm.username = ''
-  registerForm.password = ''
-  registerForm.confirmPassword = ''
-  registerForm.email = ''
-}
+  registerForm.username = "";
+  registerForm.password = "";
+  registerForm.confirmPassword = "";
+  registerForm.email = "";
+};
 
 const loadModels = async () => {
   try {
-    console.log('加载模型，当前 Token:', userStore.token)
-    const models = await getModels()
-    chatStore.setAvailableModels(models)
+    console.log("加载模型，当前 Token:", userStore.token);
+    const models = await getModels();
+    chatStore.setAvailableModels(models);
     if (models.length > 0) {
-      chatStore.setCurrentModel(models[0].name)
+      chatStore.setCurrentModel(models[0].name);
     }
   } catch (error) {
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const loadSessions = async () => {
   try {
-    const data = await getSessions(1, 20)
-    
+    const data = await getSessions(1, 20);
+
     // 解析会话列表中每个会话的 title 字段
-    const parsedSessions = (data.data || []).map(session => {
+    const parsedSessions = (data.data || []).map((session) => {
       if (session.title) {
-        try {
-          const parsed = JSON.parse(session.title)
-          // 如果解析成功且包含 message 字段，使用 message 字段的值
-          if (parsed.message) {
-            return { ...session, title: parsed.message }
-          }
-        } catch (e) {
-          // 解析失败，保持原样
+        const extracted = extractUserMessage(session.title);
+        if (extracted !== session.title) {
+          return { ...session, title: extracted };
         }
       }
-      return session
-    })
-    
-    chatStore.setSessions(parsedSessions)
+      return session;
+    });
+
+    chatStore.setSessions(parsedSessions);
   } catch (error) {
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const switchToKnowledge = () => {
-  appStore.setMode('knowledge')
-}
+  appStore.setMode("knowledge");
+};
 
 const createNewSession = async () => {
   try {
-    const sessionId = await generateSessionId()
-    chatStore.setCurrentSessionId(sessionId)
-    chatStore.clearMessages()
-    appStore.setMode('chat')
-    await loadSessions()
+    const sessionId = await generateSessionId();
+    chatStore.setCurrentSessionId(sessionId);
+    chatStore.clearMessages();
+    appStore.setMode("chat");
+    await loadSessions();
   } catch (error) {
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const selectSession = async (sessionId) => {
   try {
-    chatStore.setCurrentSessionId(sessionId)
-    const messages = await getSessionHistory(sessionId)
-    
+    chatStore.setCurrentSessionId(sessionId);
+    const messages = await getSessionHistory(sessionId);
+
     // 解析用户消息中的 JSON 内容
     const parsedMessages = messages.map(msg => {
       if (msg.type === 'USER') {
-        try {
-          const parsed = JSON.parse(msg.content)
-          // 如果解析成功且包含 message 字段，使用 message 字段的值
-          if (parsed.message) {
-            return { ...msg, content: parsed.message }
-          }
-        } catch (e) {
-          // 解析失败，保持原样
+        const extracted = extractUserMessage(msg.content)
+        if (extracted !== msg.content) {
+          return { ...msg, content: extracted }
         }
       }
       return msg
     })
     
-    chatStore.setMessages(parsedMessages)
-    appStore.setMode('chat')
-    scrollToBottom()
+    chatStore.setMessages(parsedMessages);
+    appStore.setMode("chat");
+    scrollToBottom();
   } catch (error) {
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const handleSessionCommand = async (command, sessionId) => {
-  if (command === 'delete') {
+  if (command === "delete") {
     try {
-      await ElMessageBox.confirm('确定要删除此会话吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      })
-      await deleteSessionMemory(sessionId)
-      chatStore.removeSession(sessionId)
+      await ElMessageBox.confirm("确定要删除此会话吗？", "提示", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      });
+      await deleteSessionMemory(sessionId);
+      chatStore.removeSession(sessionId);
       if (chatStore.currentSessionId === sessionId) {
-        chatStore.clearMessages()
-        chatStore.setCurrentSessionId(null)
+        chatStore.clearMessages();
+        chatStore.setCurrentSessionId(null);
       }
-      ElMessage.success('删除成功')
+      ElMessage.success("删除成功");
     } catch (error) {
-      if (error !== 'cancel') {
+      if (error !== "cancel") {
         // 错误已在 request.js 中处理
       }
     }
-  } else if (command === 'export') {
-    exportConversation(sessionId)
+  } else if (command === "export") {
+    exportConversation(sessionId);
   }
-}
+};
 
 const exportConversation = async (sessionId) => {
   try {
-    const messages = await getSessionHistory(sessionId)
-    
+    const messages = await getSessionHistory(sessionId);
+
     // 解析用户消息中的 JSON 内容
-    const parsedMessages = messages.map(msg => {
-      if (msg.type === 'USER') {
-        try {
-          const parsed = JSON.parse(msg.content)
-          if (parsed.message) {
-            return { ...msg, content: parsed.message }
-          }
-        } catch (e) {
-          // 解析失败，保持原样
+    const parsedMessages = messages.map((msg) => {
+      if (msg.type === "USER") {
+        const extracted = extractUserMessage(msg.content);
+        if (extracted !== msg.content) {
+          return { ...msg, content: extracted };
         }
       }
-      return msg
-    })
-    
-    const content = parsedMessages.map(m => `${m.type}: ${m.content}`).join('\n\n')
-    const blob = new Blob([content], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `conversation_${sessionId}.txt`
-    a.click()
-    URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
+      return msg;
+    });
+
+    const content = parsedMessages
+      .map((m) => `${m.type}: ${m.content}`)
+      .join("\n\n");
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `conversation_${sessionId}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    ElMessage.success("导出成功");
   } catch (error) {
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const selectModel = (modelName) => {
-  chatStore.setCurrentModel(modelName)
-}
+  chatStore.setCurrentModel(modelName);
+};
 
 const handleSendMessage = async () => {
-  if (!userInput.value.trim()) return
-  if (isStreaming.value) return
+  if (!userInput.value.trim()) return;
+  if (isStreaming.value) return;
 
-  const message = userInput.value.trim()
-  userInput.value = ''
+  const message = userInput.value.trim();
+  userInput.value = "";
 
   // 添加用户消息
-  chatStore.addMessage({ type: 'USER', content: message })
-  scrollToBottom()
+  chatStore.addMessage({ type: "USER", content: message });
+  scrollToBottom();
 
   // 添加 AI 消息占位
-  chatStore.addMessage({ type: 'AI', content: '' })
-  isStreaming.value = true
+  chatStore.addMessage({ type: "AI", content: "" });
+  isStreaming.value = true;
 
   try {
     // 如果没有会话 ID，先创建一个
-    let sessionId = chatStore.currentSessionId
+    let sessionId = chatStore.currentSessionId;
     if (!sessionId) {
-      sessionId = await generateSessionId()
-      chatStore.setCurrentSessionId(sessionId)
+      sessionId = await generateSessionId();
+      chatStore.setCurrentSessionId(sessionId);
     }
 
     // 创建 SSE 连接
     eventSource = streamChat(sessionId, {
       message,
       model: chatStore.currentModel,
-      enableSearch: chatStore.enableSearch
-    })
+      enableSearch: chatStore.enableSearch,
+    });
 
     // 设置事件处理器
     eventSource.onmessage = (event) => {
       if (event.data) {
         // 将接收到的消息存储到缓冲区中
-        chatStore.appendToBuffer(event.data)
+        chatStore.appendToBuffer(event.data);
       }
-    }
+    };
 
     // 添加 done 事件监听器
-    eventSource.addEventListener('done', (event) => {
-      isStreaming.value = false
+    eventSource.addEventListener("done", (event) => {
+      isStreaming.value = false;
       // 将缓冲区中的完整消息一次性展示
-      chatStore.flushBuffer()
-      scrollToBottom()
-      loadSessions() // 刷新会话列表
-    })
+      chatStore.flushBuffer();
+      scrollToBottom();
+      loadSessions(); // 刷新会话列表
+    });
 
     // 添加 error 事件监听器
-    eventSource.addEventListener('error', (event) => {
-      isStreaming.value = false
-      ElMessage.error('发送消息失败')
-    })
+    eventSource.addEventListener("error", (event) => {
+      isStreaming.value = false;
+      ElMessage.error("发送消息失败");
+    });
 
     // 发送请求
-    eventSource.send()
+    eventSource.send();
   } catch (error) {
-    isStreaming.value = false
+    isStreaming.value = false;
     // 错误已在 request.js 中处理
   }
-}
+};
 
 const scrollToBottom = async () => {
-  await nextTick()
+  await nextTick();
   if (chatAreaRef.value) {
-    chatAreaRef.value.scrollTop = chatAreaRef.value.scrollHeight
+    chatAreaRef.value.scrollTop = chatAreaRef.value.scrollHeight;
   }
-}
+};
 
 const handleUserManagement = async () => {
   try {
-    await ElMessageBox.confirm(
-      `确定要退出登录吗？`,
-      '退出登录',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    )
-    await logout()
-    userStore.clearToken()
-    ElMessage.success('已退出登录')
-    router.push('/login')
+    await ElMessageBox.confirm(`确定要退出登录吗？`, "退出登录", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+    await logout();
+    userStore.clearToken();
+    ElMessage.success("已退出登录");
+    router.push("/login");
   } catch (error) {
     // 用户取消操作
   }
-}
+};
 </script>
 
 <style scoped>
