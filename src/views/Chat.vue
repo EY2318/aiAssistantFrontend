@@ -267,8 +267,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from "vue";
-import { useRouter } from "vue-router";
+import { ref, reactive, onMounted, onUnmounted, nextTick } from "vue";
 import { useAppStore } from "@/stores/app";
 import { useChatStore } from "@/stores/chat";
 import { useUserStore } from "@/stores/user";
@@ -295,7 +294,6 @@ import {
 } from "@element-plus/icons-vue";
 import KnowledgeView from "@/components/KnowledgeView.vue";
 
-const router = useRouter();
 const appStore = useAppStore();
 const chatStore = useChatStore();
 const userStore = useUserStore();
@@ -387,15 +385,22 @@ const registerRules = {
 };
 
 onMounted(async () => {
-  // 先检查登录状态
   if (!userStore.isLoggedIn) {
     showLoginDialog.value = true;
   } else {
-    // 已登录，直接加载数据
     await loadModels();
     await loadSessions();
   }
+  window.addEventListener('auth-expired', onAuthExpired);
 });
+
+onUnmounted(() => {
+  window.removeEventListener('auth-expired', onAuthExpired);
+});
+
+const onAuthExpired = () => {
+  showLoginDialog.value = true;
+};
 
 // 登录方法
 const handleLogin = async () => {
@@ -670,6 +675,10 @@ const scrollToBottom = async () => {
 };
 
 const handleUserManagement = async () => {
+  if (!userStore.isLoggedIn) {
+    showLoginDialog.value = true;
+    return;
+  }
   try {
     await ElMessageBox.confirm(`确定要退出登录吗？`, "退出登录", {
       confirmButtonText: "确定",
@@ -679,7 +688,7 @@ const handleUserManagement = async () => {
     await logout();
     userStore.clearToken();
     ElMessage.success("已退出登录");
-    router.push("/login");
+    showLoginDialog.value = true;
   } catch (error) {
     // 用户取消操作
   }
